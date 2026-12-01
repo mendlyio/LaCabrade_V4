@@ -5,6 +5,7 @@ import { EmailTemplates } from '../modules/email-notifications/templates'
 import { ODOO_MODULE } from '../modules/odoo'
 import OdooModuleService from '../modules/odoo/service'
 import { getOrderDisplayTotalEuros } from '../utils/order-display-total'
+import { getNetShippingEuros, getOrderInsuranceEuros } from '../utils/order-shipping-amounts'
 import { STORE_URL } from '../lib/constants'
 
 export default async function customOrderPlacedEmailHandler({
@@ -32,26 +33,7 @@ export default async function customOrderPlacedEmailHandler({
   try {
     const notificationModuleService: INotificationModuleService = container.resolve(Modules.NOTIFICATION)
 
-    // Livraison effective = somme des montants bruts (TTC) MOINS les ajustements
-    // livraison convertis en TTC. Les ajustements promo sont stockés en valeur absolue
-    // (HT pour la Belgique 21 %, TTC pour les pays sans TVA appliquée côté vendeur).
-    // On détecte automatiquement l'unité en choisissant la conversion la plus proche
-    // du montant brut (car la promo `FREE_SHIPPING_75` réduit toujours à 0).
-    const VAT_RATE = 0.21
-    const shippingTotal = (order.shipping_methods || []).reduce((acc: number, m: any) => {
-      const rawTtc = Number(m.amount) || 0
-      const adjSumRaw = (m.adjustments || []).reduce(
-        (s: number, a: any) => s + Math.abs(Number(a.amount) || 0),
-        0
-      )
-      if (adjSumRaw === 0) return acc + rawTtc
-      const adjAsTtc = adjSumRaw * (1 + VAT_RATE)
-      const adjAsIs = adjSumRaw
-      // La forme qui se rapproche le plus du brut TTC est la bonne.
-      const adjResolved =
-        Math.abs(adjAsTtc - rawTtc) <= Math.abs(adjAsIs - rawTtc) ? adjAsTtc : adjAsIs
-      return acc + Math.max(0, rawTtc - adjResolved)
-    }, 0)
+    const shippingTotal = getNetShippingEuros(order.shipping_methods as any)
 
     const displayTotal = getOrderDisplayTotalEuros({
       ...order,
@@ -167,7 +149,11 @@ export default async function customOrderPlacedEmailHandler({
 
     const items = allItems.filter(i => i.sku)
 
-    const shippingCost = order.shipping_methods?.reduce((acc, method) => acc + (Number(method.amount) || 0), 0) || 0
+    // Livraison nette des promos (FREE_SHIPPING_75 → 0) : Odoo doit facturer
+    // ce que le client a payé, pas le tarif brut de la méthode de livraison.
+    const shippingCost = getNetShippingEuros(order.shipping_methods as any)
+    // Assurance colis : payée par le client via Stripe, frais hors TVA.
+    const insuranceCost = getOrderInsuranceEuros(order.metadata as any)
 
     // Adjustments Medusa v2 tax-inclusive sont en HT ; convertir en TTC
     // pour cohérence avec les unit_price (TTC) envoyés à Odoo
@@ -186,7 +172,7 @@ export default async function customOrderPlacedEmailHandler({
       `   Items sans SKU: ${allItems.filter(i => !i.sku).map(i => `"${i.name}"`).join(', ') || '(aucun)'}\n` +
       `   order.total = ${order.total}\n` +
       `   Premier item: unit_price=${order.items[0]?.unit_price}, qty=${order.items[0]?.quantity}, sku="${order.items[0]?.variant_sku}", title="${order.items[0]?.title}"\n` +
-      `   shippingCost = ${shippingCost}, totalItemDiscount = ${totalItemDiscount}\n` +
+      `   shippingCost = ${shippingCost}, insuranceCost = ${insuranceCost}, totalItemDiscount = ${totalItemDiscount}\n` +
       `   Items → Odoo: ${JSON.stringify(items.map(i => ({ sku: i.sku, price: i.price, qty: i.quantity, isGC: i.isGiftCard })))}`
     )
 
@@ -208,6 +194,7 @@ export default async function customOrderPlacedEmailHandler({
       customerName: shippingAddress ? `${shippingAddress.first_name} ${shippingAddress.last_name}` : 'Client Web',
       items: items,
       shippingCost: shippingCost,
+      insuranceCost: insuranceCost,
       discountTotal: totalItemDiscount,
       total: (order.summary as any)?.total || order.total || 0,
       shippingAddress: shippingAddress ? {

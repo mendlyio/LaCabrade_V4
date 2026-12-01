@@ -660,7 +660,8 @@ export default class OdooModuleService {
   private async ensureServiceProduct(
     defaultCode: string,
     name: string,
-    productType: string = "service"
+    productType: string = "service",
+    options: { noTaxes?: boolean } = {}
   ): Promise<number> {
     const ids: number[] = await this.client.request("call", {
       service: "object",
@@ -697,6 +698,8 @@ export default class OdooModuleService {
           list_price: 0,
           sale_ok: true,
           purchase_ok: false,
+          // Service hors TVA (assurance) : aucune taxe de vente par défaut.
+          ...(options.noTaxes ? { taxes_id: [[6, 0, []]] } : {}),
         }],
       ],
     })
@@ -715,6 +718,7 @@ export default class OdooModuleService {
       isGiftCard?: boolean
     }>
     shippingCost?: number
+    insuranceCost?: number
     discountTotal?: number
     total: number
     shippingAddress?: {
@@ -888,6 +892,23 @@ export default class OdooModuleService {
         name: "Frais de livraison",
       }])
       console.log(`🚚 [ODOO] Ligne livraison: ${orderData.shippingCost}€ (product_id=${deliveryProductId})`)
+    }
+
+    // Assurance colis : payée par le client, frais distinct hors TVA.
+    if (orderData.insuranceCost && orderData.insuranceCost > 0) {
+      const insuranceProductId = await this.ensureServiceProduct(
+        "INSURANCE",
+        "Assurance colis (Medusa)",
+        "service",
+        { noTaxes: true }
+      )
+      orderLines.push([0, 0, {
+        product_id: insuranceProductId,
+        product_uom_qty: 1,
+        price_unit: orderData.insuranceCost,
+        name: "Assurance colis",
+      }])
+      console.log(`🛡️ [ODOO] Ligne assurance: ${orderData.insuranceCost}€ (product_id=${insuranceProductId})`)
     }
 
     // Ajouter une ligne de remise si discountTotal > 0
