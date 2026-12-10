@@ -1,6 +1,7 @@
 import { HttpTypes } from "@medusajs/types"
 import { clx } from "@medusajs/ui"
 import React from "react"
+import { sortSizeValues } from "@lib/util/sort-sizes"
 
 type OptionSelectProps = {
   option: HttpTypes.StoreProductOption
@@ -21,7 +22,7 @@ const OptionSelect: React.FC<OptionSelectProps> = ({
   disabled,
   disabledValues = [],
 }) => {
-  const filteredOptions = option.values?.map((v) => v.value)
+  const filteredOptions = sortSizeValues(option.values?.map((v) => v.value) ?? [])
 
   return (
     <div className="flex flex-col gap-y-3">

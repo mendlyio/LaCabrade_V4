@@ -6,6 +6,7 @@ import { isEqual } from "lodash"
 import { useParams } from "next/navigation"
 import { addToCart, addOutletItem } from "@lib/data/cart"
 import { convertToLocale } from "@lib/util/money"
+import { sortSizeValues } from "@lib/util/sort-sizes"
 import { trackGA4AddToCart, trackMetaAddToCart } from "@lib/tracking"
 import {
   ACTIVE_PROMO,
@@ -235,7 +236,8 @@ export default function ProductActionsModern({
 
       return {
         ...option,
-        values,
+        // Tailles dans l'ordre logique (S, M, L, XL…) quel que soit l'ordre Odoo
+        values: sortSizeValues(values as string[]),
       }
     })
 
