@@ -2,17 +2,23 @@
 
 import { useCallback, useEffect, useState } from "react"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
+import { isPromoActive } from "@lib/config/active-promo"
 
-// Fermeture magasin — 9 nov 00:00 → 11 nov 23:59 (heure belge, CET = UTC+1)
-const START_AT = new Date("2026-11-08T23:00:00.000Z")
-const END_AT = new Date("2026-11-11T22:59:59.000Z")
-const STORAGE_KEY = "lc_fermeture_novembre_2026_popup"
+// Offre entre les fêtes : 25–28 décembre 2026 puis 1er janvier 2027.
+// Les dates (et la pause du 29 au 31) viennent de active-promo.ts.
 const DELAY_MS = 900
-const IMAGE_SRC = "/promotions/fermeture-novembre-2026.webp"
+const IMAGE_SRC = "/promotions/entre-fetes-2026-popup.webp"
+
+/** Une clé par période : la popup revient le 1er janvier même si elle a été fermée avant. */
+function storageKey(now = new Date()): string {
+  return now < new Date("2026-12-31T23:00:00.000Z")
+    ? "lc_entre_fetes_2026_popup"
+    : "lc_nouvel_an_2027_popup"
+}
 
 /** Vrai pendant la campagne affichée en popup (la newsletter cède la place). */
 export function isBraderiePopupActive(now = new Date()): boolean {
-  return now >= START_AT && now <= END_AT
+  return isPromoActive(now)
 }
 
 export default function BraderiePopup() {
@@ -23,7 +29,7 @@ export default function BraderiePopup() {
     const preview = new URLSearchParams(window.location.search).has("apercu-popup")
     if (!preview) {
       if (!isBraderiePopupActive()) return
-      if (localStorage.getItem(STORAGE_KEY)) return
+      if (localStorage.getItem(storageKey())) return
     }
 
     const timer = setTimeout(() => setVisible(true), DELAY_MS)
@@ -31,7 +37,7 @@ export default function BraderiePopup() {
   }, [])
 
   const dismiss = useCallback(() => {
-    localStorage.setItem(STORAGE_KEY, "1")
+    localStorage.setItem(storageKey(), "1")
     setVisible(false)
   }, [])
 
@@ -39,17 +45,17 @@ export default function BraderiePopup() {
 
   return (
     <div
-      className="fixed inset-0 z-[9999] flex items-center justify-center p-4"
+      className="fixed inset-0 z-[10000] flex items-center justify-center p-4"
       style={{ backgroundColor: "rgba(0,0,0,0.6)" }}
       onClick={(event) => {
         if (event.target === event.currentTarget) dismiss()
       }}
     >
       <div
-        className="relative w-full max-w-[560px] overflow-hidden rounded-2xl bg-white shadow-2xl animate-popup-in"
+        className="relative w-fit max-w-[440px] overflow-hidden rounded-2xl bg-white shadow-2xl animate-popup-in"
         role="dialog"
         aria-modal="true"
-        aria-label="-10 % sur tout le site du 9 au 11 novembre"
+        aria-label="Offre spéciale -10 % sur tout le site"
         onClick={(event) => event.stopPropagation()}
       >
         <button
@@ -71,10 +77,10 @@ export default function BraderiePopup() {
         >
           <img
             src={IMAGE_SRC}
-            alt="Comme notre boutique physique est fermée, 9, 10 et 11 novembre 2026 : -10 % sur tout le site, hors compléments alimentaires et tondeuses."
-            width={1400}
-            height={1400}
-            className="h-auto w-full"
+            alt="Offre spéciale les 25, 26, 27, 28 décembre et le 1er janvier : -10 % sur tout le site, hors tondeuses et compléments alimentaires."
+            width={1080}
+            height={1350}
+            className="h-auto max-h-[calc(100dvh-2rem)] w-auto max-w-full"
           />
         </LocalizedClientLink>
       </div>

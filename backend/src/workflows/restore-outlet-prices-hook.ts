@@ -54,6 +54,11 @@ import {
   isFermetureNovPeriod,
 } from "../utils/fermeture-novembre"
 import {
+  currentEntreFetesWindow,
+  ENTRE_FETES_CODES,
+  ENTRE_FETES_PERCENT,
+} from "../utils/entre-fetes"
+import {
   BLACK_WEEK_CODES,
   blackWeekAdjustmentsActive,
   planBlackWeekAdjustments,
@@ -71,6 +76,7 @@ const KNOWN_AUTO_CODES = new Set([
   "OUTLET_50", "FREE_SHIPPING_75", "PAQUES_10",
   PO_OCTOBRE_CODE,
   FERMETURE_NOV_CODE,
+  ...ENTRE_FETES_CODES,
   ...BLACK_WEEK_CODES,
 ])
 const PO_START = new Date("2026-04-30T22:00:00.000Z")
@@ -731,8 +737,26 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
       // alimentaires, tondeuses, outlet et bons cadeau. Promo Medusa globale
       // FERMETURE_NOV_10 : ce bloc retire les articles exclus, crée la remise
       // si le moteur ne l'a pas posée et corrige le montant HT.
+      // Même traitement pour l'offre entre les fêtes (25–28 décembre 2026 et
+      // 1er janvier 2027) : mêmes exclusions, seuls le code et les dates changent.
       {
-        const novAdjs = allAdjs.filter((a: any) => a.code === FERMETURE_NOV_CODE)
+        const entreFetes = currentEntreFetesWindow()
+        const flatPromo = entreFetes
+          ? {
+              code: entreFetes.code,
+              percent: ENTRE_FETES_PERCENT,
+              description: "Offre entre les fêtes −10%",
+            }
+          : isFermetureNovPeriod()
+            ? {
+                code: FERMETURE_NOV_CODE,
+                percent: FERMETURE_NOV_PERCENT,
+                description: "Fermeture magasin −10%",
+              }
+            : null
+        const novAdjs = allAdjs.filter(
+          (a: any) => a.code === FERMETURE_NOV_CODE || ENTRE_FETES_CODES.has(a.code)
+        )
         const novByItem = new Map<string, any[]>()
         for (const adj of novAdjs) {
           if (!adj.item_id) continue
@@ -744,13 +768,13 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
           (a: any) => a.code && !KNOWN_AUTO_CODES.has(a.code)
         )
 
-        if (!isFermetureNovPeriod() || hasManualCode) {
+        if (!flatPromo || hasManualCode) {
           if (novAdjs.length > 0) {
             await (cartModuleService as any).deleteLineItemAdjustments(
               novAdjs.map((a: any) => a.id)
             )
             console.log(
-              `[CartHook] Panier ${cartId} — fermeture nov.: ${hasManualCode ? "code manuel" : "hors période"}, supprimé ${novAdjs.length} adjustment(s)`
+              `[CartHook] Panier ${cartId} — promo −10 %: ${hasManualCode ? "code manuel" : "hors période"}, supprimé ${novAdjs.length} adjustment(s)`
             )
           }
         } else {
@@ -803,7 +827,7 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
           const toUpdate: any[] = []
           const toCreate: any[] = []
           const canClassify = catalog.length > 0
-          const description = "Fermeture magasin −10%"
+          const { code: flatCode, percent: flatPercent, description } = flatPromo
 
           for (const item of items) {
             const itemAdjs = novByItem.get(item.id) ?? []
@@ -825,14 +849,14 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
             const unitPrice = Number(item.unit_price ?? 0)
             const qty = item.quantity ?? 1
             if (unitPrice <= 0) continue
-            const expectedHT = computeDiscountAmount(unitPrice, qty, FERMETURE_NOV_PERCENT / 100)
+            const expectedHT = computeDiscountAmount(unitPrice, qty, flatPercent / 100)
             if (itemAdjs.length === 0) {
-              toCreate.push({ item_id: item.id, amount: expectedHT, code: FERMETURE_NOV_CODE, description })
+              toCreate.push({ item_id: item.id, amount: expectedHT, code: flatCode, description })
               continue
             }
             const first = itemAdjs[0]
-            if (Math.abs(Number(first.amount ?? 0) - expectedHT) > 0.001) {
-              toUpdate.push({ id: first.id, amount: expectedHT, code: FERMETURE_NOV_CODE, description })
+            if (first.code !== flatCode || Math.abs(Number(first.amount ?? 0) - expectedHT) > 0.001) {
+              toUpdate.push({ id: first.id, amount: expectedHT, code: flatCode, description })
             }
             for (let i = 1; i < itemAdjs.length; i++) toRemove.push(itemAdjs[i].id)
           }
@@ -848,7 +872,7 @@ refreshCartItemsWorkflow.hooks.beforeRefreshingPaymentCollection(
           }
           if (toRemove.length + toUpdate.length + toCreate.length > 0) {
             console.log(
-              `[CartHook] Panier ${cartId} — fermeture nov.: -${toRemove.length} / upd ${toUpdate.length} / +${toCreate.length}`
+              `[CartHook] Panier ${cartId} — promo −10 %: -${toRemove.length} / upd ${toUpdate.length} / +${toCreate.length}`
             )
           }
         }

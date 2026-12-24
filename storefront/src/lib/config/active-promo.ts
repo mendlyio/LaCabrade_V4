@@ -32,6 +32,8 @@ export type ActivePromoConfig = {
   startDate: Date
   /** Date de fin UTC */
   endDate: Date
+  /** Pauses (UTC, bornes incluses) pendant lesquelles la promo est coupée */
+  pauses?: Array<{ start: Date; end: Date }>
   /** Handles des catégories NON éligibles (sous-catégories comprises côté backend) */
   excludedCategoryHandles: string[]
   /** Si défini, seuls ces handles de catégories déclenchent la remise par défaut */
@@ -322,14 +324,34 @@ export const BLACK_WEEK_PROMO: ActivePromoConfig = {
   outletDiscountPercent: 60,
 }
 
+// ─── Entre les fêtes (25–28 décembre 2026, puis 1er janvier 2027) ─────────────
+// Heure belge (CET = UTC+1). Coupée du 29 au 31 décembre.
+// −10 % sur tout le site, mêmes exclusions qu'en novembre. Outlet inchangé (−50 %).
+// Tenir les dates alignées avec backend/src/utils/entre-fetes.ts.
+export const ENTRE_FETES_PROMO: ActivePromoConfig = {
+  active: true,
+  code: "ENTRE_FETES_10",
+  discountPercent: 10,
+  label: "",
+  startDate: new Date("2026-12-24T23:00:00.000Z"),
+  endDate: new Date("2027-01-01T22:59:59.999Z"),
+  pauses: [
+    {
+      start: new Date("2026-12-28T23:00:00.000Z"),
+      end: new Date("2026-12-31T22:59:59.999Z"),
+    },
+  ],
+  excludedCategoryHandles: FERMETURE_NOVEMBRE_PROMO.excludedCategoryHandles,
+}
+
 // ─── Promotion active ──────────────────────────────────────────────────────────
 // Pointer ici pour changer de promo (ex: PAQUES_PROMO, PORTES_OUVERTES_PROMO, PORTES_OUVERTES_OCTOBRE_PROMO, BRADERIE_PROMO, SOLDE_PROMO)
-export const ACTIVE_PROMO: ActivePromoConfig = BLACK_WEEK_PROMO
+export const ACTIVE_PROMO: ActivePromoConfig = ENTRE_FETES_PROMO
 
 /** La promo est-elle actuellement active ? */
-export function isPromoActive(): boolean {
+export function isPromoActive(now = new Date()): boolean {
   if (!ACTIVE_PROMO.active) return false
-  const now = new Date()
+  if (ACTIVE_PROMO.pauses?.some((p) => now >= p.start && now <= p.end)) return false
   return now >= ACTIVE_PROMO.startDate && now <= ACTIVE_PROMO.endDate
 }
 

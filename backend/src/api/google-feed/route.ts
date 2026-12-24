@@ -14,6 +14,12 @@ import {
   isFermetureNovEligible,
   isFermetureNovPeriod,
 } from '../../utils/fermeture-novembre'
+import {
+  currentEntreFetesWindow,
+  ENTRE_FETES_PERCENT,
+  entreFetesSaleDate,
+  isEntreFetesEligible,
+} from '../../utils/entre-fetes'
 
 const STORE_URL = process.env.STORE_URL || 'https://www.sellerie-lacabrade.be'
 const STORE_NAME = 'La Cabrade'
@@ -52,6 +58,15 @@ function computeSalePrice(
     return {
       salePrice: Math.round(basePrice * payRatio * 100) / 100,
       saleDate: null,
+    }
+  }
+
+  // Entre les fêtes : 25–28 déc. 2026 et 1er janv. 2027, mêmes exclusions
+  const entreFetes = currentEntreFetesWindow(now)
+  if (entreFetes && isEntreFetesEligible(handles, false)) {
+    return {
+      salePrice: Math.round(basePrice * (1 - ENTRE_FETES_PERCENT / 100) * 100) / 100,
+      saleDate: entreFetesSaleDate(entreFetes, '+00:00'),
     }
   }
 

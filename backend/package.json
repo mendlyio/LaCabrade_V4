@@ -30,6 +30,7 @@
     "seed:braderie": "medusa exec src/scripts/seed-braderie-2026.ts",
     "seed:po-octobre": "medusa exec src/scripts/seed-portes-ouvertes-octobre-2026.ts",
     "seed:fermeture-novembre": "medusa exec src/scripts/seed-fermeture-novembre-2026.ts",
+    "seed:entre-fetes": "medusa exec src/scripts/seed-entre-fetes-2026.ts",
     "seed:black-week": "medusa exec src/scripts/seed-black-week-2026.ts",
     "deactivate:black-week": "medusa exec src/scripts/deactivate-black-week-2026.ts",
     "deactivate:braderie": "medusa exec src/scripts/deactivate-braderie-2026.ts",

@@ -30,7 +30,7 @@ export const translations = {
     "topbar.promo": "-10% pour les nouveaux clients avec le code BIENVENUE10 | Livraison gratuite dès 75€",
     "topbar.free_shipping": "Livraison gratuite à partir de 75€",
     "topbar.newsletter_promo": "Inscris-toi à notre newsletter et bénéficie de 10% sur ta prochaine commande",
-    "topbar.launch_offer": "BLACK WEEK 23-30.11 · Vêtements −20 % · 1 couv. −20 % · dès 2 couv. −30 % · Outlet −60 %",
+    "topbar.launch_offer": "OFFRE SPÉCIALE 25-28.12 & 1.01 · −10 % sur tout le site, hors tondeuses et compléments alimentaires",
 
     // Footer
     "footer.store_description": "Sellerie - Magasin d'équitation à Fléron, près de Liège",
@@ -281,7 +281,7 @@ export const translations = {
     "topbar.promo": "-10% voor nieuwe klanten met code WELKOM10 | Gratis levering vanaf €75",
     "topbar.free_shipping": "Gratis levering vanaf €75",
     "topbar.newsletter_promo": "Schrijf je in voor onze nieuwsbrief en profiteer van 10% op je volgende bestelling",
-    "topbar.launch_offer": "BLACK WEEK 23-30.11 · Kleding −20 % · 1 deken −20 % · vanaf 2 dekens −30 % · Outlet −60 %",
+    "topbar.launch_offer": "SPECIALE ACTIE 25-28.12 & 1.01 · −10 % op de hele site, behalve scheermachines en voedingssupplementen",
 
     // Footer
     "footer.store_description": "Zadelmakerij - Ruitersportwinkel in Fléron, bij Luik",

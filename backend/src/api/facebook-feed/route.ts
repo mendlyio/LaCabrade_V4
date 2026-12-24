@@ -14,6 +14,12 @@ import {
   isFermetureNovEligible,
   isFermetureNovPeriod,
 } from '../../utils/fermeture-novembre'
+import {
+  currentEntreFetesWindow,
+  ENTRE_FETES_PERCENT,
+  entreFetesSaleDate,
+  isEntreFetesEligible,
+} from '../../utils/entre-fetes'
 
 const STORE_URL = process.env.STORE_URL || 'https://www.sellerie-lacabrade.be'
 
@@ -55,6 +61,15 @@ function computeSalePrice(
   if (handles.some((h) => h.startsWith(OUTLET_HANDLE_PREFIX))) {
     const payRatio = 1 - getOutletDiscountPercent(now) / 100
     return { salePrice: Math.round(basePrice * payRatio * 100) / 100, saleDate: null }
+  }
+
+  // Entre les fêtes : 25–28 déc. 2026 et 1er janv. 2027, mêmes exclusions
+  const entreFetes = currentEntreFetesWindow(now)
+  if (entreFetes && isEntreFetesEligible(handles, false)) {
+    return {
+      salePrice: Math.round(basePrice * (1 - ENTRE_FETES_PERCENT / 100) * 100) / 100,
+      saleDate: entreFetesSaleDate(entreFetes, '+0000'),
+    }
   }
 
   // Fermeture magasin 9–11 nov. 2026 : −10 % hors compléments alimentaires et tondeuses

@@ -3,30 +3,41 @@
 import { useState, useEffect } from "react"
 import Image from "next/image"
 import LocalizedClientLink from "@modules/common/components/localized-client-link"
-
-// Période Portes Ouvertes 2026 — même dates que active-promo.ts
-const PO_START = new Date("2026-04-30T22:00:00.000Z")
-const PO_END   = new Date("2026-05-09T21:59:59.000Z")
+import { isPromoActive } from "@lib/config/active-promo"
 
 const HeroCarousel = () => {
   const [currentSlide, setCurrentSlide] = useState(0)
 
-  const now = new Date()
-  const isPO = now >= PO_START && now <= PO_END
+  // Vérifié côté navigateur : la page d'accueil est mise en cache, le serveur
+  // pourrait donc servir la bannière un peu trop tard ou trop tôt.
+  const [showPromo, setShowPromo] = useState(false)
+  useEffect(() => {
+    // ?apercu-popup : affiche aussi la bannière hors période (validation client).
+    const preview = new URLSearchParams(window.location.search).has("apercu-popup")
+    const check = () => setShowPromo(preview || isPromoActive())
+    check()
+    const interval = setInterval(check, 30000)
+    return () => clearInterval(interval)
+  }, [])
+
+  // Le nombre de slides change quand l'offre commence ou s'arrête.
+  useEffect(() => {
+    setCurrentSlide(0)
+  }, [showPromo])
 
   const allSlides = [
-    // Slide PO — affiché uniquement pendant les Portes Ouvertes 1–9 mai
-    ...(isPO ? [{
+    // Offre entre les fêtes (dates dans active-promo.ts)
+    ...(showPromo ? [{
       id: 0,
-      image: "https://ik.imagekit.io/kodt9cn6f/banner%20web.png",
-      alt: "Portes Ouvertes La Cabrade — 1 au 9 mai 2026 — -10% à -60%",
-      buttonText: "Profiter des offres",
+      image: "/promotions/entre-fetes-2026-banner.webp",
+      mobileImage: "/promotions/entre-fetes-2026-popup.webp",
+      alt: "Offre spéciale les 25, 26, 27, 28 décembre et le 1er janvier : -10 % sur tout le site, hors tondeuses et compléments alimentaires",
+      buttonText: "",
       buttonHref: "/store",
-      buttonStyle: "bg-amber-600 text-white hover:bg-amber-700",
+      buttonStyle: "",
       unoptimized: true,
-      objectFit: "contain" as const,
       overlay: false,
-      showButton: true,
+      showButton: false,
     }] : []),
     // Ancien 1er slide (Banner facebook) retiré
     {
@@ -37,7 +48,6 @@ const HeroCarousel = () => {
       buttonHref: "/lc-equestrian",
       buttonStyle: "bg-white text-amber-700 hover:bg-amber-50 border-2 border-white",
       unoptimized: false,
-      objectFit: "cover" as const,
       overlay: true,
       showButton: true,
     },
@@ -49,7 +59,6 @@ const HeroCarousel = () => {
       buttonHref: "/categories/outlet",
       buttonStyle: "bg-[#c4707f] text-white hover:bg-[#b5616f]",
       unoptimized: false,
-      objectFit: "cover" as const,
       overlay: true,
       showButton: true,
     },
@@ -78,6 +87,29 @@ const HeroCarousel = () => {
               index === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'
             }`}
           >
+            {"mobileImage" in slide ? (
+              // Visuel avec texte : jamais rogné, fond flouté autour.
+              <LocalizedClientLink
+                href={slide.buttonHref}
+                className="absolute inset-0 block overflow-hidden"
+                tabIndex={index === currentSlide ? undefined : -1}
+              >
+                <img
+                  src={slide.image}
+                  alt=""
+                  aria-hidden="true"
+                  className="absolute inset-0 h-full w-full scale-125 object-cover blur-2xl"
+                />
+                <picture>
+                  <source media="(max-aspect-ratio: 1/1)" srcSet={slide.mobileImage} />
+                  <img
+                    src={slide.image}
+                    alt={slide.alt}
+                    className="absolute inset-x-0 top-0 h-[calc(100%-3.5rem)] w-full object-contain md:h-full"
+                  />
+                </picture>
+              </LocalizedClientLink>
+            ) : (
             <Image
               src={slide.image}
               alt={slide.alt}
@@ -85,11 +117,12 @@ const HeroCarousel = () => {
               quality={70}
               sizes="100vw"
               unoptimized={slide.unoptimized}
-              className={`${slide.objectFit === "contain" ? "object-contain" : "object-cover object-center"}`}
+              className="object-cover object-center"
               priority={index === 0}
               fetchPriority={index === 0 ? "high" : "low"}
               loading={index === 0 ? "eager" : "lazy"}
             />
+            )}
             {slide.overlay && <div className="absolute inset-0 bg-black/40" />}
           </div>
         ))}
