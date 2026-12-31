@@ -500,7 +500,7 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
     const csv = rows.join('\r\n')
 
     // BOM UTF-8 pour compatibilité Excel/Meta. Le contenu CSV reste identique.
-    return sendFacebookFeedCsv(
+    return await sendFacebookFeedCsv(
       req,
       res as unknown as Parameters<typeof sendFacebookFeedCsv>[1],
       '\uFEFF' + csv

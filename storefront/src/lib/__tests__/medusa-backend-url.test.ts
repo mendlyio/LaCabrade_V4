@@ -147,6 +147,35 @@ async function main() {
     true
   )
 
+  console.log("Reset après envoi")
+  resetMedusaPrivateNetworkStateForTests()
+  const resetServer = await listen((req) => {
+    req.socket.destroy()
+  })
+  process.env.MEDUSA_BACKEND_URL = resetServer.url
+  publicHits.length = 0
+
+  const getAfterReset = await medusaServerFetch(`${publicServer.url}/store/regions`)
+  const getAfterResetJson = (await getAfterReset.json()) as { via: string }
+  assert("GET rejoué sur le public après reset", getAfterResetJson.via, "public")
+  assert("GET reset : un hit public", publicHits.length, 1)
+
+  resetMedusaPrivateNetworkStateForTests()
+  publicHits.length = 0
+  let postFailed = false
+  try {
+    await medusaServerFetch(`${publicServer.url}/store/carts`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ region_id: "reg_test" }),
+    })
+  } catch {
+    postFailed = true
+  }
+  assert("POST non rejoué après reset", postFailed, true)
+  assert("POST reset : aucun hit public", publicHits.length, 0)
+
+  await close(resetServer.server)
   await close(publicServer.server)
 
   if (previousPublic === undefined) delete process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL

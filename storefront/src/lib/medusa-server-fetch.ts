@@ -68,37 +68,67 @@ function isMedusaBackendUrl(url: string, publicUrl: string, privateUrl: string) 
   }
 }
 
-function isConnectionError(error: unknown): boolean {
+function errorCodes(error: unknown): string[] {
+  if (!error || typeof error !== "object") return []
+  const err = error as { code?: string; cause?: { code?: string } }
+  return [err.code, err.cause?.code].filter(Boolean).map(String)
+}
+
+function isAbortError(error: unknown): boolean {
   if (!error || typeof error !== "object") return false
-  const err = error as {
-    name?: string
-    code?: string
-    cause?: { code?: string; name?: string }
-    message?: string
-  }
-  const codes = [err.code, err.cause?.code].filter(Boolean)
+  const err = error as { name?: string; cause?: { name?: string } }
+  return err.name === "AbortError" || err.cause?.name === "AbortError"
+}
+
+/** Échec avant envoi : la requête n’a pas pu atteindre le backend. */
+function isPreSendConnectionError(error: unknown): boolean {
+  if (isAbortError(error)) return false
+  return errorCodes(error).some((code) =>
+    [
+      "ECONNREFUSED",
+      "ENOTFOUND",
+      "EAI_AGAIN",
+      "EHOSTUNREACH",
+      "ENETUNREACH",
+      "UND_ERR_CONNECT_TIMEOUT",
+    ].includes(code)
+  )
+}
+
+/**
+ * Coupure possible après envoi (reset, socket). Un POST/PUT/PATCH/DELETE
+ * ne doit pas être rejoué : le backend a pu déjà traiter la mutation.
+ */
+function isAmbiguousConnectionError(error: unknown): boolean {
+  if (!error || typeof error !== "object" || isAbortError(error)) return false
+  if (isPreSendConnectionError(error)) return false
   if (
-    codes.some((code) =>
-      [
-        "ECONNREFUSED",
-        "ENOTFOUND",
-        "EAI_AGAIN",
-        "ETIMEDOUT",
-        "EHOSTUNREACH",
-        "ENETUNREACH",
-        "ECONNRESET",
-        "UND_ERR_CONNECT_TIMEOUT",
-        "UND_ERR_SOCKET",
-      ].includes(String(code))
+    errorCodes(error).some((code) =>
+      ["ECONNRESET", "ETIMEDOUT", "UND_ERR_SOCKET"].includes(code)
     )
   ) {
     return true
   }
-  if (err.name === "AbortError" || err.cause?.name === "AbortError") {
-    return false
-  }
+  const err = error as { name?: string; message?: string; cause?: { name?: string } }
   const message = `${err.name || ""} ${err.message || ""} ${err.cause?.name || ""}`
   return /fetch failed|network|connect|socket|timed out/i.test(message)
+}
+
+function requestMethod(input: RequestInfo | URL, init?: RequestInit): string {
+  if (init?.method) return init.method.toUpperCase()
+  if (typeof input !== "string" && !(input instanceof URL) && input.method) {
+    return input.method.toUpperCase()
+  }
+  return "GET"
+}
+
+function isIdempotentMethod(method: string): boolean {
+  return method === "GET" || method === "HEAD" || method === "OPTIONS"
+}
+
+function canFallbackToPublic(method: string, error: unknown): boolean {
+  if (isPreSendConnectionError(error)) return true
+  return isAmbiguousConnectionError(error) && isIdempotentMethod(method)
 }
 
 function probeTcp(url: string, timeoutMs: number): Promise<boolean> {
@@ -198,10 +228,15 @@ async function fetchWithPrivateFallback(
     if (usePrivate) closeCircuit()
     return response
   } catch (error) {
-    if (!usePrivate || !isConnectionError(error)) {
+    if (!usePrivate) {
       throw error
     }
-    openCircuit(Date.now())
+    if (isPreSendConnectionError(error) || isAmbiguousConnectionError(error)) {
+      openCircuit(Date.now())
+    }
+    if (!canFallbackToPublic(requestMethod(input, init), error)) {
+      throw error
+    }
     const fallbackInput =
       typeof input === "string" || input instanceof URL
         ? publicTarget
@@ -215,6 +250,7 @@ async function fetchWithPrivateFallback(
  * Sans MEDUSA_BACKEND_URL : identique à fetch().
  * Avec MEDUSA_BACKEND_URL : réseau privé, timeout de connexion 1,5 s,
  * repli public + circuit breaker si le privé est injoignable.
+ * Les mutations ne sont rejouées que si l’échec est antérieur à l’envoi.
  */
 export async function medusaServerFetch(
   input: RequestInfo | URL,
