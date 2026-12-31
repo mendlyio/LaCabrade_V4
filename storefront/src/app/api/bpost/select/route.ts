@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 
@@ -30,7 +32,7 @@ export async function POST(request: NextRequest) {
       headers["x-publishable-api-key"] = PUBLISHABLE_KEY
     }
 
-    const backendRes = await fetch(
+    const backendRes = await medusaServerFetch(
       `${BACKEND_URL}/store/bpost/select-pickup-point`,
       {
         method: "POST",

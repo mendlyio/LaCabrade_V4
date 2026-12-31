@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 
@@ -43,7 +45,7 @@ export async function GET(request: NextRequest) {
       headers["x-publishable-api-key"] = PUBLISHABLE_KEY
     }
 
-    const backendRes = await fetch(backendUrl.toString(), { headers })
+    const backendRes = await medusaServerFetch(backendUrl.toString(), { headers })
     const data = await backendRes.json()
 
     // Renvoyer la réponse au client avec la structure { points: PointRelais[] }

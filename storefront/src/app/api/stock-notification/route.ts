@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 /**
  * API route pour créer une alerte de retour en stock
@@ -16,7 +18,7 @@ export async function POST(request: NextRequest) {
       )
     }
 
-    const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || 'http://localhost:9000'
+    const backendUrl = getServerMedusaBackendUrl()
     const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
     // Résoudre le product_id réel via l'API Medusa si non fourni
@@ -26,7 +28,7 @@ export async function POST(request: NextRequest) {
         const headers: Record<string, string> = { 'Content-Type': 'application/json' }
         if (publishableKey) headers['x-publishable-api-key'] = publishableKey
 
-        const variantRes = await fetch(
+        const variantRes = await medusaServerFetch(
           `${backendUrl}/store/products?variants[]=${variantId}&fields=id,variants.id`,
           { headers }
         )
@@ -52,7 +54,7 @@ export async function POST(request: NextRequest) {
     }
     if (publishableKey) storeHeaders['x-publishable-api-key'] = publishableKey
 
-    const response = await fetch(`${backendUrl}/store/stock-alerts`, {
+    const response = await medusaServerFetch(`${backendUrl}/store/stock-alerts`, {
       method: 'POST',
       headers: storeHeaders,
       body: JSON.stringify({

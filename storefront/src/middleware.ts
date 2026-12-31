@@ -7,8 +7,9 @@ import {
   seedFallbackRegionMap,
   shouldRefreshRegionMap,
 } from "@lib/util/region-map-refresh"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 const DEFAULT_REGION = process.env.NEXT_PUBLIC_DEFAULT_REGION || "fr"
 
@@ -27,7 +28,7 @@ async function fetchWithTimeout(
   const id = setTimeout(() => controller.abort(), timeout)
 
   try {
-    const res = await fetch(url, {
+    const res = await medusaServerFetch(url, {
       ...fetchOptions,
       signal: controller.signal,
     })
@@ -69,15 +70,19 @@ function applyMiddlewareFallback(resetBackoff: boolean) {
 
 async function refreshRegionMap() {
   try {
+    const backendUrl = getServerMedusaBackendUrl()
+    const backendConfigured = Boolean(
+      process.env.MEDUSA_BACKEND_URL || process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
+    )
     // Vérifier que les variables d'environnement sont définies
-    if (!BACKEND_URL || !PUBLISHABLE_API_KEY) {
+    if (!backendConfigured || !PUBLISHABLE_API_KEY) {
       console.warn('⚠️  Backend URL or Publishable API Key not configured. Using default region.')
       applyMiddlewareFallback(true)
       return regionMapCache.regionMap
     }
 
-    // Fetch regions from Medusa. We can't use the JS client here because middleware is running on Edge and the client needs a Node environment.
-    const response = await fetchWithTimeout(`${BACKEND_URL}/store/regions`, {
+    // Fetch regions from Medusa. Node runtime : TCP privé + repli public.
+    const response = await fetchWithTimeout(`${backendUrl}/store/regions`, {
       headers: {
         "x-publishable-api-key": PUBLISHABLE_API_KEY,
       },
@@ -284,6 +289,8 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
+  // Node.js : le middleware peut joindre backend.railway.internal (IPv6 privé).
+  runtime: "nodejs",
   // Exclure toutes les routes internes Next.js (/ _next /...), et l'API
   // Sinon /_next/image est redirigé vers /{country}/_next/image et renvoie 404.
   matcher: [

@@ -4,11 +4,13 @@ import { sdk } from "@lib/config"
 import medusaError from "@lib/util/medusa-error"
 import { cache } from "react"
 import { getAuthHeaders, getAuthHeadersSafe } from "./cookies"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms))
 const ORDER_RETRIEVE_ATTEMPTS = 5
 const MEDUSA_BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
 export const retrieveOrder = cache(async function (id: string) {
@@ -51,7 +53,7 @@ export async function retrieveOrderByCartId(cartId: string) {
 
   for (let attempt = 0; attempt < ORDER_RETRIEVE_ATTEMPTS; attempt++) {
     try {
-      const response = await fetch(
+      const response = await medusaServerFetch(
         `${MEDUSA_BACKEND_URL}/store/custom/orders/by-cart/${cartId}`,
         {
           headers,

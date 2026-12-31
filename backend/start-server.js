@@ -374,11 +374,19 @@ async function main() {
     process.exit(1);
   }
   
+  // Railway private networking (legacy) résout *.railway.internal en IPv6.
+  // listen(::) est dual-stack : IPv6 privé + IPv4 public. HOST explicite
+  // évite un bind 0.0.0.0-only si l'environnement le forçait.
+  const medusaEnv = { ...process.env };
+  if (process.env.RAILWAY_ENVIRONMENT || process.env.RAILWAY_PRIVATE_DOMAIN) {
+    medusaEnv.HOST = '::';
+  }
+
   const proc = spawn('npx', ['medusa', 'start', '--verbose'], {
     stdio: 'inherit',
     shell: true,
     cwd: medusaServerPath,
-    env: process.env,
+    env: medusaEnv,
   });
   
   proc.on('error', (error) => {

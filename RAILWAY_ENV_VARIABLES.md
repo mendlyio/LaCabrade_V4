@@ -80,6 +80,11 @@ MEDUSA_DISABLE_ADMIN=false
 # URL du backend (remplacer par l'URL réelle de votre backend Railway)
 NEXT_PUBLIC_MEDUSA_BACKEND_URL=https://votre-backend.up.railway.app
 
+# URL serveur uniquement (SSR, middleware, routes API). Ne pas préfixer NEXT_PUBLIC.
+# Tant que cette variable est absente, le storefront continue d'appeler l'URL publique.
+# Sur Railway, le service backend s'appelle Backend et écoute PORT (8080 en production) :
+MEDUSA_BACKEND_URL=http://${{Backend.RAILWAY_PRIVATE_DOMAIN}}:${{Backend.PORT}}
+
 # Clé publishable (à générer depuis le backend après le premier déploiement)
 NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY=pk_xxxxxxxxxxxx
 
