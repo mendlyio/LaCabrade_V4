@@ -3,6 +3,8 @@
 import { cookies } from "next/headers"
 import { setAuthToken } from "./cookies"
 import { revalidateTag } from "next/cache"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 /**
  * Rafraîchit le token JWT pour prolonger la session.
@@ -15,7 +17,7 @@ export async function refreshAuthToken(): Promise<boolean> {
   if (!token) return false
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   try {
@@ -27,7 +29,7 @@ export async function refreshAuthToken(): Promise<boolean> {
       headers["x-publishable-api-key"] = publishableKey
     }
 
-    const res = await fetch(`${backendUrl}/store/auth/token/refresh`, {
+    const res = await medusaServerFetch(`${backendUrl}/store/auth/token/refresh`, {
       method: "POST",
       headers,
     })

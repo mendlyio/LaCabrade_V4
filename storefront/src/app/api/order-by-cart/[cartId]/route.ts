@@ -1,9 +1,11 @@
 import { NextRequest, NextResponse } from "next/server"
 import { completeCartById } from "@lib/data/cart"
 import { removeCartIdSafe, setCartCountSafe } from "@lib/data/cookies"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const MEDUSA_BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_API_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
 export async function GET(
@@ -22,7 +24,7 @@ export async function GET(
       headers["x-publishable-api-key"] = PUBLISHABLE_API_KEY
     }
 
-    const res = await fetch(
+    const res = await medusaServerFetch(
       `${MEDUSA_BACKEND_URL}/store/custom/orders/by-cart/${cartId}`,
       { headers, cache: "no-store" }
     )
@@ -66,7 +68,7 @@ export async function POST(
       headers["x-publishable-api-key"] = PUBLISHABLE_API_KEY
     }
 
-    const res = await fetch(
+    const res = await medusaServerFetch(
       `${MEDUSA_BACKEND_URL}/store/custom/orders/by-cart/${cartId}`,
       { headers, cache: "no-store" }
     )

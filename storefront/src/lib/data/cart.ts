@@ -20,6 +20,8 @@ import {
 import { getProductsById } from "./products"
 import { getRegion } from "./regions"
 import { getPaymentAmountFromCart } from "@lib/util/get-payment-amount"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 export async function retrieveCart() {
   const cartId = await getCartIdSafe()
@@ -134,7 +136,7 @@ export async function addLastChanceItem({
   }
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -146,7 +148,7 @@ export async function addLastChanceItem({
     headers["x-publishable-api-key"] = publishableKey
   }
 
-  const res = await fetch(`${backendUrl}/store/custom/last-chance-add`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/last-chance-add`, {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -183,7 +185,7 @@ export async function addOutletItem({
   }
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
@@ -194,7 +196,7 @@ export async function addOutletItem({
     headers["x-publishable-api-key"] = publishableKey
   }
 
-  const res = await fetch(`${backendUrl}/store/custom/outlet-add-to-cart`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/outlet-add-to-cart`, {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -349,13 +351,13 @@ export async function clearShippingMetadata({
   resetShippingToBilling?: boolean
 }) {
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-  const res = await fetch(`${backendUrl}/store/custom/clear-shipping-metadata`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/clear-shipping-metadata`, {
     method: "POST",
     headers,
     body: JSON.stringify({
@@ -387,13 +389,13 @@ export async function setInsurance({
   enabled: boolean
 }): Promise<{ success: boolean; enabled?: boolean; code?: string; message?: string }> {
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
 
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-  const res = await fetch(`${backendUrl}/store/custom/set-insurance`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/set-insurance`, {
     method: "POST",
     headers,
     body: JSON.stringify({ cart_id: cartId, enabled }),
@@ -446,7 +448,7 @@ export async function initiatePaymentSession(
   }
 ) {
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   }
@@ -458,7 +460,7 @@ export async function initiatePaymentSession(
   // Re-validate gift cards before computing amount: removes disabled/depleted codes
   let cartForAmount: HttpTypes.StoreCart = cart
   try {
-    const validateRes = await fetch(
+    const validateRes = await medusaServerFetch(
       `${backendUrl}/store/custom/validate-cart-gift-cards`,
       {
         method: "POST",
@@ -522,7 +524,7 @@ export async function initiatePaymentSession(
   }
 
   if (amount > 0) {
-    const res = await fetch(
+    const res = await medusaServerFetch(
       `${backendUrl}/store/custom/initiate-payment-with-total`,
       {
         method: "POST",
@@ -566,12 +568,12 @@ export async function applyGiftCardToCart(code: string) {
   if (!cartId) throw new Error("Aucun panier trouvé")
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
   if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-  const res = await fetch(`${backendUrl}/store/custom/apply-gift-card`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/apply-gift-card`, {
     method: "POST",
     headers,
     body: JSON.stringify({ cart_id: cartId, code }),
@@ -591,12 +593,12 @@ export async function removeGiftCardFromCart(code: string) {
   if (!cartId) throw new Error("Aucun panier trouvé")
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
   if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-  const res = await fetch(`${backendUrl}/store/custom/remove-gift-card`, {
+  const res = await medusaServerFetch(`${backendUrl}/store/custom/remove-gift-card`, {
     method: "POST",
     headers,
     body: JSON.stringify({ cart_id: cartId, code }),
@@ -795,14 +797,14 @@ export async function placeGiftCardOrder() {
   }
 
   const backendUrl =
-    process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+    getServerMedusaBackendUrl()
   const headers: Record<string, string> = { "Content-Type": "application/json" }
   const authHeaders = await getAuthHeadersSafe()
   if (authHeaders) Object.assign(headers, authHeaders)
   const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
   if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-  const res = await fetch(
+  const res = await medusaServerFetch(
     `${backendUrl}/store/custom/complete-gift-card-cart`,
     {
       method: "POST",

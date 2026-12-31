@@ -20,6 +20,7 @@ import {
   entreFetesSaleDate,
   isEntreFetesEligible,
 } from '../../utils/entre-fetes'
+import { sendFacebookFeedCsv } from '../../utils/facebook-feed-http'
 
 const STORE_URL = process.env.STORE_URL || 'https://www.sellerie-lacabrade.be'
 
@@ -498,10 +499,12 @@ export const GET = async (req: MedusaRequest, res: MedusaResponse) => {
 
     const csv = rows.join('\r\n')
 
-    res.setHeader('Content-Type', 'text/csv; charset=utf-8')
-    res.setHeader('Content-Disposition', 'inline; filename="facebook-catalog.csv"')
-    res.setHeader('Cache-Control', 'public, max-age=3600')
-    return res.status(200).send('\uFEFF' + csv) // BOM UTF-8 pour compatibilité Excel/Meta
+    // BOM UTF-8 pour compatibilité Excel/Meta. Le contenu CSV reste identique.
+    return sendFacebookFeedCsv(
+      req,
+      res as unknown as Parameters<typeof sendFacebookFeedCsv>[1],
+      '\uFEFF' + csv
+    )
 
   } catch (error: any) {
     console.error('❌ [FacebookFeed] Erreur:', error.message)

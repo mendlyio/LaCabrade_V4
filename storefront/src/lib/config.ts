@@ -1,14 +1,11 @@
 import Medusa from "@medusajs/js-sdk"
+import { getMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { installMedusaFetchFallback } from "@lib/medusa-server-fetch"
 
-// Defaults to standard port for Medusa server
-let MEDUSA_BACKEND_URL = "http://localhost:9000"
-
-if (process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL) {
-  MEDUSA_BACKEND_URL = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL
-}
+installMedusaFetchFallback()
 
 export const sdk = new Medusa({
-  baseUrl: MEDUSA_BACKEND_URL,
+  baseUrl: getMedusaBackendUrl(),
   debug: process.env.NODE_ENV === "development",
   publishableKey: process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || "pk_", // Temporaire pour dev
 })

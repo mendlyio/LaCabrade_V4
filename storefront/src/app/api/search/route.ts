@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_KEY = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 const GIFT_CARD_HANDLE = "bon-cadeau"
 
@@ -115,7 +117,7 @@ async function fetchCategorySuggestions(
     const catUrl = new URL("/store/product-categories", BACKEND_URL)
     catUrl.searchParams.set("limit", "200")
     catUrl.searchParams.set("fields", "id,name,handle")
-    const catRes = await fetch(catUrl.toString(), { headers, next: { revalidate: 3600 } })
+    const catRes = await medusaServerFetch(catUrl.toString(), { headers, next: { revalidate: 3600 } })
     if (!catRes.ok) return []
     const catData = await catRes.json()
     return (catData.product_categories || [])
@@ -148,7 +150,7 @@ export async function GET(request: NextRequest) {
       const msUrl = new URL("/store/search", BACKEND_URL)
       msUrl.searchParams.set("q", q)
       msUrl.searchParams.set("limit", String(limit))
-      const msRes = await fetch(msUrl.toString(), { headers, next: { revalidate: 15 } })
+      const msRes = await medusaServerFetch(msUrl.toString(), { headers, next: { revalidate: 15 } })
       if (msRes.ok) {
         const ms = await msRes.json()
         if (ms?.available && Array.isArray(ms.products) && ms.products.length > 0) {
@@ -174,7 +176,7 @@ export async function GET(request: NextRequest) {
     // 1. Résoudre la région
     let regionId: string | null = null
     try {
-      const regRes = await fetch(new URL("/store/regions", BACKEND_URL).toString(), {
+      const regRes = await medusaServerFetch(new URL("/store/regions", BACKEND_URL).toString(), {
         headers,
         next: { revalidate: 300 },
       })
@@ -205,7 +207,7 @@ export async function GET(request: NextRequest) {
       )
       if (regionId) url.searchParams.set("region_id", regionId)
       try {
-        const r = await fetch(url.toString(), { headers, next: { revalidate: 30 } })
+        const r = await medusaServerFetch(url.toString(), { headers, next: { revalidate: 30 } })
         if (!r.ok) return []
         const d = await r.json()
         return (d.products || []) as any[]
@@ -296,7 +298,7 @@ export async function GET(request: NextRequest) {
       const catUrl = new URL("/store/product-categories", BACKEND_URL)
       catUrl.searchParams.set("limit", "200")
       catUrl.searchParams.set("fields", "id,name,handle")
-      const catRes = await fetch(catUrl.toString(), { headers, next: { revalidate: 3600 } })
+      const catRes = await medusaServerFetch(catUrl.toString(), { headers, next: { revalidate: 3600 } })
       if (catRes.ok) {
         const catData = await catRes.json()
         categories = (catData.product_categories || [])

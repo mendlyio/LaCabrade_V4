@@ -7,6 +7,8 @@ import { revalidateTag } from "next/cache"
 import { redirect } from "next/navigation"
 import { cache } from "react"
 import { getAuthHeaders, removeAuthToken, setAuthToken } from "./cookies"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 export const getCustomer = cache(async function () {
   return await sdk.store.customer
@@ -45,12 +47,12 @@ export async function signup(_currentState: unknown, formData: FormData) {
 
   if (vatNumber) {
     try {
-      const backendUrl = process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || process.env.MEDUSA_BACKEND_URL || "http://localhost:9000"
+      const backendUrl = getServerMedusaBackendUrl()
       const publishableKey = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
       const headers: Record<string, string> = { "Content-Type": "application/json" }
       if (publishableKey) headers["x-publishable-api-key"] = publishableKey
 
-      const viesRes = await fetch(`${backendUrl}/store/custom/validate-vat`, {
+      const viesRes = await medusaServerFetch(`${backendUrl}/store/custom/validate-vat`, {
         method: "POST",
         headers,
         body: JSON.stringify({ vat_number: vatNumber }),

@@ -1,6 +1,8 @@
 "use server"
 
 import { sdk } from "@lib/config"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 export async function sendContactEmail(
   _currentState: unknown,
@@ -36,7 +38,7 @@ export async function sendContactEmail(
       headers["x-publishable-api-key"] = process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY
     }
 
-    const response = await fetch(`${process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL}/store/contact`, {
+    const response = await medusaServerFetch(`${getServerMedusaBackendUrl()}/store/contact`, {
       method: "POST",
       headers,
       body: JSON.stringify({

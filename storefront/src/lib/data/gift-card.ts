@@ -4,9 +4,11 @@ import { revalidateTag } from "next/cache"
 import { getAuthHeaders, getCartId, setCartId } from "./cookies"
 import { getRegion } from "./regions"
 import { sdk } from "@lib/config"
+import { getServerMedusaBackendUrl } from "@lib/medusa-backend-url"
+import { medusaServerFetch } from "@lib/medusa-server-fetch"
 
 const BACKEND_URL =
-  process.env.NEXT_PUBLIC_MEDUSA_BACKEND_URL || "http://localhost:9000"
+  getServerMedusaBackendUrl()
 const PUBLISHABLE_KEY =
   process.env.NEXT_PUBLIC_MEDUSA_PUBLISHABLE_KEY || ""
 
@@ -171,7 +173,7 @@ export async function addGiftCardToCart(
         body.custom_amount = Number(input.customAmount)
       }
 
-      const res = await fetch(
+      const res = await medusaServerFetch(
         `${BACKEND_URL}/store/custom/gift-card-add-to-cart`,
         {
           method: "POST",
